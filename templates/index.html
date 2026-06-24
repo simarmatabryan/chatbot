@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Mahasiswa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            --surface: rgba(20, 20, 40, 0.8);
+            --surface2: rgba(30, 30, 60, 0.9);
+            --border: rgba(100, 150, 255, 0.2);
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --accent2: #a78bfa;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --user-bubble: linear-gradient(135deg, #6366f1, #8b5cf6);
+            --bot-bubble: rgba(30, 41, 80, 0.6);
+            --text: #f1f5f9;
+            --text-muted: #cbd5e1;
+            --success: #10b981;
+            --font: 'Segoe UI', 'Inter', -apple-system, sans-serif;
+            --radius: 12px;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse 80% 50% at 50% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 80% at 100% 100%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .app-wrapper {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── LAYOUT ── */
+        .app-wrapper {
+            display: flex;
+            gap: 16px;
+            width: 100%;
+            max-width: 1200px;
+            height: 88vh;
+            max-height: 800px;
+        }
+
+        /* ── SIDEBAR ── */
+        .sidebar {
+            width: 260px;
+            flex-shrink: 0;
+            background: var(--surface);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideIn .5s ease;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.1);
+        }
+
+        .sidebar-header {
+            padding: 18px 16px 14px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.1));
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .logo-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .sidebar-title { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; }
+        .sidebar-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        .sidebar-section { padding: 14px 12px 6px; }
+        .sidebar-label { font-size: 11px; font-weight: 600; color: var(--accent-light); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; padding: 0 4px; }
+
+        .quick-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 8px;
+            background: none; border: none; width: 100%;
+            cursor: pointer; color: var(--text-muted);
+            font-size: 13px; font-weight: 500;
+            text-align: left; transition: all .2s;
+            margin-bottom: 4px;
+        }
+        .quick-item:hover { 
+            background: rgba(99, 102, 241, 0.15); 
+            color: var(--accent-light);
+        }
+        .quick-item .qi-icon { font-size: 16px; width: 20px; flex-shrink: 0; }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 14px 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        .clear-btn {
+            width: 100%; padding: 10px 14px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px; 
+            color: #fca5a5;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer; 
+            transition: all .2s;
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+            justify-content: center;
+        }
+        .clear-btn:hover { 
+            background: rgba(239, 68, 68, 0.2); 
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #fecaca;
+        }
+
+        /* ── CHAT PANEL ── */
+        .chat-panel {
+            flex: 1;
+            background: var(--surface);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            display: flex; 
+            flex-direction: column;
+            overflow: hidden;
+            animation: slideIn .5s ease .1s both;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.15);
+        }
+
+        /* ── HEADER ── */
+        .chat-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex; 
+            align-items: center; 
+            gap: 14px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.08));
+        }
+
+        .header-avatar {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .header-info { flex: 1; }
+        .header-name { font-size: 15px; font-weight: 700; color: var(--text); }
+        .header-status {
+            font-size: 12px; color: var(--success);
+            display: flex; align-items: center; gap: 6px; margin-top: 3px;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .header-actions { display: flex; gap: 8px; }
+        .header-btn {
+            width: 36px; height: 36px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 8px; 
+            cursor: pointer; 
+            color: var(--text-muted);
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            font-size: 16px; 
+            transition: all .2s;
+        }
+        .header-btn:hover { 
+            background: rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.4);
+            color: var(--accent-light);
+        }
+
+        /* ── MESSAGES ── */
+        #chat-box {
+            flex: 1; overflow-y: auto; padding: 18px 20px;
+            display: flex; flex-direction: column; gap: 12px;
+            scroll-behavior: smooth;
+            background: transparent;
+        }
+
+        #chat-box::-webkit-scrollbar { width: 6px; }
+        #chat-box::-webkit-scrollbar-track { background: transparent; }
+        #chat-box::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.3); border-radius: 3px; }
+        #chat-box::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+
+        .msg-row {
+            display: flex; gap: 10px; align-items: flex-end;
+            animation: msgIn .3s ease;
+        }
+        .msg-row.user { flex-direction: row-reverse; }
+
+        .msg-content { 
+            max-width: 70%; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 4px;
+        }
+
+        .bubble {
+            padding: 12px 16px; 
+            border-radius: 12px;
+            font-size: 13.5px; 
+            line-height: 1.6;
+            word-break: break-word; 
+            white-space: pre-wrap;
+        }
+        
+        .bubble.bot {
+            background: var(--bot-bubble);
+            color: var(--text);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .bubble.user {
+            background: var(--user-bubble);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .msg-time { 
+            font-size: 11px; 
+            color: var(--text-muted); 
+            padding: 0 4px;
+            opacity: 0.7;
+        }
+
+        .bubble b { color: #c7d2fe; font-weight: 700; }
+        .bubble.user b { color: #fff; }
+
+        /* ── TYPING ── */
+        .typing-indicator {
+            display: none; align-items: center; gap: 5px;
+            padding: 11px 16px;
+            background: var(--bot-bubble);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            width: fit-content;
+        }
+        .typing-indicator.visible { display: flex; }
+        .typing-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--accent);
+            animation: typingBounce 1.2s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: .2s; }
+        .typing-dot:nth-child(3) { animation-delay: .4s; }
+
+        /* ── QUICK REPLIES ── */
+        .quick-chips {
+            padding: 12px 16px 8px;
+            display: flex; flex-wrap: wrap; gap: 6px;
+            border-top: 1px solid var(--border);
+            background: transparent;
+        }
+        .chip {
+            padding: 7px 14px; border-radius: 20px;
+            background: rgba(99, 102, 241, 0.1); 
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--accent-light); 
+            font-size: 12px; 
+            font-weight: 500; 
+            cursor: pointer;
+            transition: all .2s;
+        }
+        .chip:hover { 
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ── INPUT ── */
+        .input-area {
+            padding: 14px 16px 18px;
+            display: flex; gap: 12px; align-items: flex-end;
+            border-top: 1px solid var(--border);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(168, 85, 247, 0.04));
+        }
+
+        .input-wrapper {
+            flex: 1; position: relative;
+            background: rgba(30, 30, 60, 0.4);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 10px; 
+            transition: all .2s;
+        }
+        .input-wrapper:focus-within { 
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            background: rgba(30, 30, 60, 0.6);
+        }
+
+        #user-input {
+            width: 100%; 
+            padding: 12px 16px;
+            background: none; 
+            border: none; 
+            outline: none;
+            color: var(--text); 
+            font-size: 14px; 
+            resize: none; 
+            max-height: 120px;
+            line-height: 1.5;
+        }
+        #user-input::placeholder { 
+            color: var(--text-muted); 
+            opacity: 0.6;
+        }
+
+        .send-btn {
+            width: 40px; height: 40px; flex-shrink: 0;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border: none; border-radius: 8px; 
+            cursor: pointer;
+            color: #fff; 
+            font-size: 18px;
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            transition: all .2s; 
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+        .send-btn:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(99, 102, 241, 0.4);
+        }
+        .send-btn:active { transform: translateY(0); }
+        .send-btn:disabled { opacity: .5; cursor: default; }
+
+        /* ── WELCOME ── */
+        .welcome-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.1));
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px; 
+            padding: 18px;
+            text-align: center; 
+            margin: 8px 0;
+            backdrop-filter: blur(5px);
+        }
+        .welcome-card .wc-emoji { font-size: 32px; margin-bottom: 8px; }
+        .welcome-card .wc-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+        .welcome-card .wc-sub { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+        /* ── ANIMATIONS ── */
+        @keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+        @keyframes typingBounce { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 640px) {
+            .sidebar { display: none; }
+            .app-wrapper { max-height: 100vh; height: 100dvh; padding: 0; border-radius: 0; }
+            .chat-panel { border-radius: 0; border: none; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🎓</div>
+                <div>
+                    <div class="sidebar-title">AkademiBot</div>
+                    <div class="sidebar-sub">Asisten Mahasiswa</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-label">Akademik</div>
+            <button class="quick-item" data-msg="cara menambah ipk"><span class="qi-icon">📈</span>Tambah IPK</button>
+            <button class="quick-item" data-msg="cara belajar efektif"><span class="qi-icon">📚</span>Belajar Efektif</button>
+            <button class="quick-item" data-msg="tips lulus tepat waktu"><span class="qi-icon">🎓</span>Lulus Tepat Waktu</button>
+            <button class="quick-item" data-msg="manajemen waktu"><span class="qi-icon">⏰</span>Manajemen Waktu</button>
+            <button class="quick-item" data-msg="cara menghadapi ujian"><span class="qi-icon">📝</span>Hadapi Ujian</button>
+            <button class="quick-item" data-msg="cara membuat skripsi"><span class="qi-icon">📄</span>Buat Skripsi</button>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-label">Informasi</div>
+            <button class="quick-item" data-msg="event akademik"><span class="qi-icon">📅</span>Event Kampus</button>
+            <button class="quick-item" data-msg="beasiswa"><span class="qi-icon">💰</span>Beasiswa</button>
+            <button class="quick-item" data-msg="organisasi kampus"><span class="qi-icon">🏛️</span>Organisasi</button>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-label">Lainnya</div>
+            <button class="quick-item" data-msg="motivasi"><span class="qi-icon">💪</span>Motivasi</button>
+            <button class="quick-item" data-msg="curhat"><span class="qi-icon">💬</span>Curhat</button>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="clear-btn" id="clear-btn">🗑️ Hapus Riwayat</button>
+        </div>
+    </aside>
+
+    <!-- CHAT PANEL -->
+    <main class="chat-panel">
+
+        <!-- HEADER -->
+        <div class="chat-header">
+            <div class="header-avatar">🤖</div>
+            <div class="header-info">
+                <div class="header-name">Chatbot Mahasiswa</div>
+                <div class="header-status">
+                    <div class="status-dot"></div>
+                    Online & siap membantu
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn" id="history-btn" title="Riwayat">📋</button>
+                <button class="header-btn" id="menu-btn" title="Menu">☰</button>
+            </div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div id="chat-box"></div>
+
+        <!-- TYPING -->
+        <div style="padding: 0 20px 6px;">
+            <div class="typing-indicator" id="typing">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+
+        <!-- QUICK CHIPS -->
+        <div class="quick-chips">
+            <button class="chip" data-msg="menu">📋 Menu</button>
+            <button class="chip" data-msg="cara belajar efektif">🧠 Cara Tanya</button>
+            <button class="chip" data-msg="event akademik">📅 Event</button>
+            <button class="chip" data-msg="motivasi">💪 Motivasi</button>
+            <button class="chip" data-msg="beasiswa">💰 Beasiswa</button>
+            <button class="chip" data-msg="curhat">💬 Curhat</button>
+        </div>
+
+        <!-- INPUT -->
+        <div class="input-area">
+            <div class="input-wrapper">
+                <textarea id="user-input" rows="1" placeholder="Ketik pertanyaanmu di sini..."></textarea>
+            </div>
+            <button class="send-btn" id="send-btn" title="Kirim">➤</button>
+        </div>
+
+    </main>
+</div>
+
+<script>
+'use strict';
+
+// ── DOM Elements
+const chatBox = document.getElementById('chat-box');
+const userInput = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+const typing = document.getElementById('typing');
+const clearBtn = document.getElementById('clear-btn');
+const menuBtn = document.getElementById('menu-btn');
+const historyBtn = document.getElementById('history-btn');
+
+// ── Configuration
+const MIN_THINKING_MS = 700;
+
+// ── Utilities
+function renderMarkdown(text) {
+    'use strict';
+    const escaped = text
+        .replace(/<|>/g, match => match === '<' ? '&lt;' : '&gt;')
+        .replace(/\\n/g, '\n');
+    return escaped
+        .replace(/\n/g, '<br/>')
+        .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+}
+
+function appendMessage(role, text, time) {
+    'use strict';
+    const isUser = role === 'user';
+    const row = document.createElement('div');
+    row.className = `msg-row ${isUser ? 'user' : 'bot'}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = `msg-avatar ${isUser ? 'user' : 'bot'}`;
+    avatar.textContent = isUser ? '🧑' : '🤖';
+
+    const content = document.createElement('div');
+    content.className = 'msg-content';
+
+    const bubble = document.createElement('div');
+    bubble.className = `bubble ${isUser ? 'user' : 'bot'}`;
+    bubble.innerHTML = renderMarkdown(text);
+
+    const timeEl = document.createElement('div');
+    timeEl.className = 'msg-time';
+    timeEl.textContent = time || new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+
+    content.appendChild(bubble);
+    content.appendChild(timeEl);
+    row.appendChild(avatar);
+    row.appendChild(content);
+    chatBox.appendChild(row);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function showWelcome() {
+    'use strict';
+    const card = document.createElement('div');
+    card.className = 'welcome-card';
+    card.innerHTML = `
+        <div class="wc-emoji">👋</div>
+        <div class="wc-title">Halo! Selamat datang di AkademiBot</div>
+        <div class="wc-sub">Saya siap membantu kamu seputar akademik, beasiswa, organisasi, dan kehidupan kampus.<br><br>Gunakan tombol cepat di bawah atau ketik <b>menu</b> untuk melihat semua topik.</div>
+    `;
+    chatBox.appendChild(card);
+}
+
+// ── Send Message
+async function sendMessage(text) {
+    'use strict';
+    const msg = (text || userInput.value).trim();
+    if (!msg) return;
+
+    // Display user message
+    appendMessage('user', msg);
+    userInput.value = '';
+    userInput.style.height = 'auto';
+    
+    // Disable controls
+    sendBtn.disabled = true;
+    typing.classList.add('visible');
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    const startTime = Date.now();
+
+    // Wait for minimum thinking time before showing response
+    async function showBotResponse(callback) {
+        const elapsed = Date.now() - startTime;
+        const waitTime = Math.max(0, MIN_THINKING_MS - elapsed);
+        if (waitTime > 0) {
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+        }
+        typing.classList.remove('visible');
+        callback();
+    }
+
+    try {
+        const res = await fetch('/chat', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({message: msg})
+        });
+        
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        const data = await res.json();
+        await showBotResponse(() => appendMessage('bot', data.response, data.time));
+    } catch (e) {
+        console.error('Chat error:', e);
+        await showBotResponse(() => 
+            appendMessage('bot', '⚠️ Terjadi kesalahan koneksi. Silakan coba lagi.')
+        );
+    }
+
+    // Enable controls
+    sendBtn.disabled = false;
+    userInput.focus();
+}
+
+// ── Event Listeners
+userInput.addEventListener('input', () => {
+    userInput.style.height = 'auto';
+    userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+});
+
+userInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+
+sendBtn.addEventListener('click', () => sendMessage());
+
+// Quick items from sidebar
+document.querySelectorAll('.quick-item[data-msg]').forEach(btn => {
+    btn.addEventListener('click', () => sendMessage(btn.dataset.msg));
+});
+
+// Quick chips
+document.querySelectorAll('.chip[data-msg]').forEach(btn => {
+    btn.addEventListener('click', () => sendMessage(btn.dataset.msg));
+});
+
+// Menu button
+menuBtn.addEventListener('click', () => sendMessage('menu'));
+
+// History button
+historyBtn.addEventListener('click', async () => {
+    try {
+        const res = await fetch('/history');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        const history = await res.json();
+        if (history.length === 0) {
+            appendMessage('bot', 'Belum ada riwayat percakapan.');
+            return;
+        }
+        
+        const preview = history.slice(-6).map(h =>
+            `${h.role === 'user' ? '🧑' : '🤖'} [${h.time}] ${h.message.slice(0, 50)}${h.message.length > 50 ? '...' : ''}`
+        ).join('\n');
+        
+        appendMessage('bot', `📋 **Riwayat Terakhir:**\n\n${preview}`);
+    } catch (e) {
+        console.error('History error:', e);
+        appendMessage('bot', '⚠️ Gagal memuat riwayat.');
+    }
+});
+
+// Clear button
+clearBtn.addEventListener('click', async () => {
+    if (!confirm('Hapus semua riwayat percakapan?')) return;
+    
+    try {
+        const res = await fetch('/clear', {method: 'POST'});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        
+        chatBox.innerHTML = '';
+        showWelcome();
+        console.log('Chat history cleared');
+    } catch (e) {
+        console.error('Clear error:', e);
+        appendMessage('bot', '⚠️ Gagal menghapus riwayat.');
+    }
+});
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    showWelcome();
+    userInput.focus();
+});
+</script>
+</body>
+</html>
